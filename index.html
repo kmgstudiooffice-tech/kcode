@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KCode</title>
+    <meta name="description" content="シンプルなWebサイトで共同編集がアカウントなし、無料で使用できるコードエディターです。">
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Start Screen --- */
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #start-screen h1 {
+            color: #4CAF50;
+        }
+
+        #start-screen .project-actions input[type="text"] {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid #333;
+            background-color: #252526;
+            color: #d4d4d4;
+            border-radius: 4px;
+        }
+
+        #start-screen .project-actions button {
+            padding: 10px 15px;
+            background-color: #007acc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+
+        #start-screen .project-actions button:hover {
+            background-color: #005f9e;
+        }
+
+        #project-list-container {
+            margin-top: 30px;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        #project-list-container h2 {
+            color: #ccc;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+
+        #project-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        #project-list li {
+            background-color: #252526;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #project-list li:hover {
+            background-color: #333333;
+        }
+
+        #project-list li .delete-project-btn {
+            background-color: #c0392b;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        #project-list li .delete-project-btn:hover {
+            background-color: #a93226;
+        }
+
+
+        /* --- Editor Screen --- */
+        #editor-screen {
+            display: none;
+            /* Initially hidden */
+            flex-direction: row;
+            height: 100%;
+            width: 100%;
+        }
+
+        #file-explorer {
+            width: 250px;
+            background-color: #252526;
+            padding: 10px;
+            border-right: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+            /* Explorer width should not shrink */
+        }
+
+        #file-explorer h3 {
+            margin-top: 0;
+            color: #ccc;
+            border-bottom: 1px solid #444;
+            padding-bottom: 8px;
+        }
+
+        #file-explorer input[type="text"] {
+            width: calc(100% - 22px);
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #333;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 3px;
+        }
+
+        #file-explorer button {
+            width: 100%;
+            padding: 8px;
+            background-color: #007acc;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        #file-explorer button:hover {
+            background-color: #005f9e;
+        }
+
+        #file-tree {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            flex-grow: 1;
+        }
+
+        #file-tree li {
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #file-tree li:hover {
+            background-color: #333333;
+        }
+
+        #file-tree li.active {
+            background-color: #007acc;
+            color: white;
+        }
+
+        #file-tree li .delete-file-btn {
+            background-color: transparent;
+            color: #d4d4d4;
+            border: none;
+            padding: 2px 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+            visibility: hidden;
+            /* Hidden by default */
+        }
+
+        #file-tree li:hover .delete-file-btn {
+            visibility: visible;
+            /* Show on hover */
+        }
+
+        #file-tree li .delete-file-btn:hover {
+            color: #c0392b;
+        }
+
+        #main-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #editor-controls {
+            padding: 10px;
+            background-color: #333333;
+            border-bottom: 1px solid #1e1e1e;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        #editor-controls button,
+        #back-to-start-btn {
+            padding: 8px 12px;
+            background-color: #007acc;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        #editor-controls button:hover,
+        #back-to-start-btn:hover {
+            background-color: #005f9e;
+        }
+
+        #current-project-name {
+            font-weight: bold;
+            margin-right: auto;
+        }
+
+        #collaboration-status,
+        #my-peer-id-container,
+        #share-url-container {
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+
+        #share-url-container input {
+            padding: 5px;
+            background-color: #252526;
+            color: #d4d4d4;
+            border: 1px solid #555;
+            border-radius: 3px;
+            min-width: 250px;
+        }
+
+        /* --- NEW: Content Area Wrapper for Editor and Preview --- */
+        #content-area-wrapper {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: row;
+            width: 100%;
+            height: 100%;
+        }
+
+        #editor-container {
+            width: 100%;
+            /* Default to full width */
+            height: 100%;
+            transition: width 0.3s ease-in-out;
+        }
+
+        #preview-container {
+            width: 50%;
+            height: 100%;
+            background-color: #ffffff;
+            border-left: 1px solid #333;
+            flex-shrink: 0;
+            display: none;
+            /* Initially hidden */
+            transition: width 0.3s ease-in-out;
+        }
+
+        #preview-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: #ffffff;
+        }
+    </style>
+    <!-- Monaco Editor Loader -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.33.0/min/vs/loader.min.js"></script>
+    <!-- PeerJS CDN -->
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+</head>
+
+<body>
+    <!-- Start Screen -->
+    <div id="start-screen">
+        <h1>Nest Code <small>(PeerJS Edition)</small></h1>
+        <div class="project-actions">
+            <input type="text" id="project-name-input" placeholder="新しいプロジェクト名">
+            <button id="create-project-btn">プロジェクト作成</button>
+        </div>
+        <div id="project-list-container">
+            <h2>既存のプロジェクト</h2>
+            <ul id="project-list"></ul>
+            <p id="no-projects-message" style="display:none; text-align:center; color:#777;">プロジェクトがありません。</p>
+        </div>
+        <p style="margin-top: 20px; font-size: 0.9em; color: #888;">
+            ヒント: HTMLファイルを選択すると、右側にリアルタイムプレビューが表示されます。<br>
+            共同編集機能はPeerJSを使用します。
+        </p>
+    </div>
+
+    <!-- Editor Screen -->
+    <div id="editor-screen">
+        <div id="file-explorer">
+            <h3 id="current-project-label">プロジェクト</h3>
+            <button id="new-file-btn">新しいファイル</button>
+            <input type="text" id="new-file-name-input" placeholder="ファイル名 (例: index.html)">
+            <ul id="file-tree"></ul>
+        </div>
+        <div id="main-area">
+            <div id="editor-controls">
+                <button id="back-to-start-btn">ホームに戻る</button>
+                <span id="current-project-name"></span>
+                <button id="save-file-btn">保存</button>
+                <button id="download-file-btn">ダウンロード</button>
+                <button id="share-session-btn">共同編集開始</button>
+                <div id="my-peer-id-container" style="display:none;">
+                    あなたのPeer ID: <strong id="my-peer-id-display"></strong> (これを共有)
+                </div>
+                <div id="share-url-container" style="display:none;">
+                    共有URL: <input type="text" id="share-url-input" readonly>
+                </div>
+                <span id="collaboration-status"></span>
+            </div>
+            <div id="content-area-wrapper">
+                <div id="editor-container"></div>
+                <div id="preview-container">
+                    <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- グローバル変数 ---
+        let monacoEditor;
+        let currentProject = null;
+        let currentFile = null;
+        let projects = {};
+        let peer;
+        let currentPeerId = null;
+        let hostPeerIdToConnect = null;
+        let dataConnection = null;
+        let isHost = false;
+        let editorUpdateFromPeer = false;
+
+        // --- DOM要素 ---
+        const startScreen = document.getElementById('start-screen');
+        const editorScreen = document.getElementById('editor-screen');
+        const projectNameInput = document.getElementById('project-name-input');
+        const createProjectBtn = document.getElementById('create-project-btn');
+        const projectList = document.getElementById('project-list');
+        const noProjectsMessage = document.getElementById('no-projects-message');
+        const fileExplorer = document.getElementById('file-explorer');
+        const currentProjectLabel = document.getElementById('current-project-label');
+        const newFileBtn = document.getElementById('new-file-btn');
+        const newFileNameInput = document.getElementById('new-file-name-input');
+        const fileTree = document.getElementById('file-tree');
+        const editorControls = document.getElementById('editor-controls');
+        const backToStartBtn = document.getElementById('back-to-start-btn');
+        const currentProjectNameSpan = document.getElementById('current-project-name');
+        const saveFileBtn = document.getElementById('save-file-btn');
+        const downloadFileBtn = document.getElementById('download-file-btn');
+        const editorContainer = document.getElementById('editor-container');
+        const shareSessionBtn = document.getElementById('share-session-btn');
+        const myPeerIdContainer = document.getElementById('my-peer-id-container');
+        const myPeerIdDisplay = document.getElementById('my-peer-id-display');
+        const shareUrlContainer = document.getElementById('share-url-container');
+        const shareUrlInput = document.getElementById('share-url-input');
+        const collaborationStatus = document.getElementById('collaboration-status');
+
+        // NEW: Preview elements
+        const previewContainer = document.getElementById('preview-container');
+        const previewIframe = document.getElementById('preview-iframe');
+
+        // --- 初期化 ---
+        window.onload = () => {
+            initMonacoEditor();
+            loadProjects();
+            checkUrlForSessionJoin();
+            setupEventListeners();
+            if (!hostPeerIdToConnect && editorScreen.style.display !== 'flex') {
+                showStartScreen();
+            } else if (hostPeerIdToConnect) {
+                initPeerJSAndConnectAsGuest(hostPeerIdToConnect);
+            }
+        };
+
+        function initMonacoEditor() {
+            require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.33.0/min/vs' } });
+            require(['vs/editor/editor.main'], function () {
+                monacoEditor = monaco.editor.create(editorContainer, {
+                    value: '// Nest Codeへようこそ！',
+                    language: 'plaintext',
+                    theme: 'vs-dark',
+                    automaticLayout: true
+                });
+
+                monacoEditor.onDidChangeModelContent(event => {
+                    if (editorUpdateFromPeer) {
+                        editorUpdateFromPeer = false;
+                        return;
+                    }
+                    if (currentProject && currentFile && projects[currentProject]?.files?.[currentFile]) {
+                        projects[currentProject].files[currentFile].content = monacoEditor.getValue();
+                        updatePreview(); // Update preview on content change
+                        if (dataConnection && dataConnection.open) {
+                            sendEditorContentToPeer(monacoEditor.getValue());
+                        }
+                    }
+                });
+            });
+        }
+
+        // --- プレビュー機能 ---
+        function updatePreview() {
+            if (!currentProject || !currentFile || !projects[currentProject]?.files?.[currentFile]) {
+                hidePreview();
+                return;
+            }
+
+            const fileExtension = currentFile.split('.').pop().toLowerCase();
+            if (fileExtension !== 'html' && fileExtension !== 'htm') {
+                hidePreview();
+                return;
+            }
+
+            showPreview();
+
+            let htmlContent = projects[currentProject].files[currentFile].content;
+
+            // DOMParserを使用してHTMLをパースし、CSS/JSをインジェクション
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlContent, 'text/html');
+
+            // CSSの <link> タグを <style> に置換
+            doc.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+                const href = link.getAttribute('href');
+                if (href && projects[currentProject].files[href]) {
+                    const style = doc.createElement('style');
+                    style.textContent = projects[currentProject].files[href].content;
+                    link.parentNode.replaceChild(style, link);
+                }
+            });
+
+            // JSの <script src="..."> タグをインライン <script> に置換
+            doc.querySelectorAll('script[src]').forEach(script => {
+                const src = script.getAttribute('src');
+                if (src && projects[currentProject].files[src]) {
+                    const inlineScript = doc.createElement('script');
+                    inlineScript.textContent = projects[currentProject].files[src].content;
+                    // deferやasync属性はセキュリティのため無視。必要ならコピーも可能。
+                    script.parentNode.replaceChild(inlineScript, script);
+                }
+            });
+
+            const finalHtml = doc.documentElement.outerHTML;
+            previewIframe.srcdoc = finalHtml;
+        }
+
+        function showPreview() {
+            editorContainer.style.width = '50%';
+            previewContainer.style.display = 'block';
+        }
+
+        function hidePreview() {
+            editorContainer.style.width = '100%';
+            previewContainer.style.display = 'none';
+        }
+
+        function checkUrlForSessionJoin() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const peerIdFromUrl = urlParams.get('peerid');
+            if (peerIdFromUrl) {
+                hostPeerIdToConnect = peerIdFromUrl;
+                collaborationStatus.textContent = `ホスト(${peerIdFromUrl.substring(0, 8)}...)に接続試行中...`;
+
+                currentProject = `collab_session_${Date.now()}`;
+                projects[currentProject] = { files: {} };
+                currentFile = "shared_file.txt";
+                projects[currentProject].files[currentFile] = { content: "// 共同編集中...\n// ホストからのデータ受信待機中", language: "plaintext" };
+
+                showEditorScreen();
+                renderFileTree();
+                updateEditorContent(projects[currentProject].files[currentFile].content, "plaintext");
+            }
+        }
+
+        // --- UI制御 ---
+        function showStartScreen() {
+            startScreen.style.display = 'flex';
+            editorScreen.style.display = 'none';
+            renderProjectList();
+            if (!hostPeerIdToConnect && window.history.replaceState) {
+                const cleanUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+                window.history.replaceState({ path: cleanUrl }, '', cleanUrl);
+            }
+        }
+        function showEditorScreen() {
+            startScreen.style.display = 'none';
+            editorScreen.style.display = 'flex';
+            if (monacoEditor) monacoEditor.layout();
+            currentProjectNameSpan.textContent = `プロジェクト: ${currentProject || '未選択'}`;
+            currentProjectLabel.textContent = currentProject || 'プロジェクト';
+            hidePreview(); // Initially hide preview when switching to editor screen
+        }
+        function renderProjectList() {
+            projectList.innerHTML = '';
+            const projectNames = Object.keys(projects);
+            if (projectNames.length === 0) {
+                noProjectsMessage.style.display = 'block';
+                return;
+            }
+            noProjectsMessage.style.display = 'none';
+            projectNames.forEach(name => {
+                if (typeof name !== 'string' || name.trim() === "") return;
+                const li = document.createElement('li');
+                li.textContent = name;
+                li.dataset.projectName = name;
+                li.addEventListener('click', () => selectProject(name));
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = '削除';
+                deleteBtn.className = 'delete-project-btn';
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (confirm(`プロジェクト「${name}」を削除しますか？`)) deleteProject(name);
+                });
+                li.appendChild(deleteBtn);
+                projectList.appendChild(li);
+            });
+        }
+        function renderFileTree() {
+            fileTree.innerHTML = '';
+            if (!currentProject || !projects[currentProject] || !projects[currentProject].files) {
+                fileTree.innerHTML = `<li style="color:#888; cursor:default;">ファイルがありません</li>`;
+                return;
+            }
+            const files = projects[currentProject].files;
+            const fileNames = Object.keys(files);
+            if (fileNames.length === 0) {
+                fileTree.innerHTML = `<li style="color:#888; cursor:default;">ファイルがありません</li>`;
+                return;
+            }
+            fileNames.forEach(fileName => {
+                const li = document.createElement('li');
+                const fileNameSpan = document.createElement('span');
+                fileNameSpan.textContent = fileName;
+                li.appendChild(fileNameSpan);
+                li.dataset.fileName = fileName;
+                if (fileName === currentFile) li.classList.add('active');
+                li.addEventListener('click', () => selectFile(fileName));
+                const deleteBtn = document.createElement('button');
+                deleteBtn.innerHTML = '×';
+                deleteBtn.className = 'delete-file-btn';
+                deleteBtn.title = 'ファイルを削除';
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (confirm(`ファイル「${fileName}」を削除しますか？`)) deleteFile(fileName);
+                });
+                li.appendChild(deleteBtn);
+                fileTree.appendChild(li);
+            });
+        }
+
+        // --- プロジェクト管理 ---
+        function createProject() {
+            const projectName = projectNameInput.value.trim();
+            if (!projectName) { alert('プロジェクト名を入力してください。'); return; }
+            if (projects[projectName]) { alert('同じ名前のプロジェクトが既に存在します。'); return; }
+            projects[projectName] = { files: {} };
+            currentProject = projectName;
+            currentFile = null;
+            saveProjects();
+            projectNameInput.value = '';
+            showEditorScreen();
+            renderFileTree();
+            updateEditorContent('// 新しいプロジェクトが作成されました。\n// 左の「新しいファイル」からファイルを作成してください。', 'plaintext');
+            renderProjectList();
+        }
+        function deleteProject(projectName) {
+            if (projects[projectName]) {
+                delete projects[projectName];
+                saveProjects();
+                renderProjectList();
+                if (currentProject === projectName) {
+                    currentProject = null; currentFile = null;
+                    const remainingProjects = Object.keys(projects);
+                    if (remainingProjects.length > 0) selectProject(remainingProjects[0]);
+                    else showStartScreen();
+                }
+            }
+        }
+        function selectProject(projectName) {
+            if (!projects[projectName]) {
+                showStartScreen(); return;
+            }
+            currentProject = projectName;
+            currentFile = null;
+            const filesInProject = projects[currentProject].files ? Object.keys(projects[currentProject].files) : [];
+            showEditorScreen();
+            if (filesInProject.length > 0) {
+                selectFile(filesInProject[0]);
+            } else {
+                updateEditorContent(`// プロジェクト「${currentProject}」にはファイルがありません。`, 'plaintext');
+                updatePreview();
+            }
+            renderFileTree();
+        }
+        function saveProjects() {
+            try {
+                localStorage.setItem('nestCodeProjects', JSON.stringify(projects));
+            } catch (e) {
+                console.error("Error saving projects to localStorage:", e);
+            }
+        }
+        function loadProjects() {
+            const storedProjects = localStorage.getItem('nestCodeProjects');
+            try {
+                projects = storedProjects ? JSON.parse(storedProjects) : {};
+            } catch (e) { projects = {}; }
+        }
+
+        // --- ファイル管理 ---
+        function createFile() {
+            if (!currentProject) return;
+            const fileName = newFileNameInput.value.trim();
+            if (!fileName) { alert('ファイル名を入力してください。'); return; }
+            if (projects[currentProject].files && projects[currentProject].files[fileName]) {
+                alert('同じ名前のファイルが既に存在します。'); return;
+            }
+            if (!projects[currentProject].files) projects[currentProject].files = {};
+            projects[currentProject].files[fileName] = { content: ``, language: getLanguageForFile(fileName) };
+            saveProjects();
+            newFileNameInput.value = '';
+            renderFileTree();
+            selectFile(fileName);
+        }
+        function deleteFile(fileName) {
+            if (currentProject && projects[currentProject]?.files?.[fileName]) {
+                delete projects[currentProject].files[fileName];
+                saveProjects();
+                if (currentFile === fileName) {
+                    currentFile = null;
+                    updateEditorContent('// ファイルが削除されました。', 'plaintext');
+                    updatePreview(); // Hide preview after deleting file
+                }
+                renderFileTree();
+                if (Object.keys(projects[currentProject].files).length > 0) {
+                    if (!currentFile) selectFile(Object.keys(projects[currentProject].files)[0]);
+                } else {
+                    updateEditorContent(`// プロジェクト「${currentProject}」にはファイルがありません。`, 'plaintext');
+                }
+            }
+        }
+        function selectFile(fileName) {
+            if (!currentProject || !projects[currentProject]?.files?.[fileName]) return;
+            currentFile = fileName;
+            const fileData = projects[currentProject].files[fileName];
+            updateEditorContent(fileData.content, fileData.language);
+            renderFileTree();
+            updatePreview(); // Update preview on file selection
+
+            if (isHost && dataConnection && dataConnection.open) {
+                sendEditorContentToPeer(fileData.content);
+            }
+        }
+        function saveCurrentFile() {
+            if (!currentProject || !currentFile) { alert('保存するファイルが選択されていません。'); return; }
+            saveProjects();
+            alert(`ファイル「${currentFile}」を保存しました。`);
+        }
+        function downloadCurrentFile() {
+            if (!currentProject || !currentFile || !monacoEditor) return;
+            const content = monacoEditor.getValue();
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = currentFile;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        function updateEditorContent(content, language = 'plaintext') {
+            if (!monacoEditor) return;
+            editorUpdateFromPeer = true;
+            const currentModel = monacoEditor.getModel();
+            if (currentModel) monaco.editor.setModelLanguage(currentModel, language);
+            monacoEditor.setValue(content);
+        }
+        function getLanguageForFile(fileName) {
+            const ext = fileName.split('.').pop().toLowerCase();
+            const map = { html: 'html', htm: 'html', css: 'css', js: 'javascript', py: 'python', json: 'json', md: 'markdown', xml: 'xml', java: 'java', c: 'cpp', cpp: 'cpp', h: 'cpp', ts: 'typescript', go: 'go', php: 'php', rb: 'ruby', sh: 'shell' };
+            return map[ext] || 'plaintext';
+        }
+
+        // --- PeerJS 共同編集 ---
+        function initializeNewPeer() {
+            if (peer && !peer.destroyed) peer.destroy();
+            peer = new Peer();
+
+            peer.on('open', (id) => {
+                currentPeerId = id;
+                myPeerIdDisplay.textContent = currentPeerId;
+
+                if (isHost) {
+                    const shareUrl = `${window.location.origin}${window.location.pathname}?peerid=${currentPeerId}`;
+                    shareUrlInput.value = shareUrl;
+                    myPeerIdContainer.style.display = 'inline-block';
+                    shareUrlContainer.style.display = 'inline-block';
+                    collaborationStatus.textContent = "ゲストの接続待機中...";
+                    shareSessionBtn.textContent = "共同編集終了";
+                } else if (hostPeerIdToConnect) {
+                    connectToHost(hostPeerIdToConnect);
+                }
+            });
+
+            peer.on('connection', (conn) => {
+                if (dataConnection && dataConnection.open) {
+                    conn.on('open', () => conn.send({ type: 'error', message: 'Host is already in a session.' }));
+                    setTimeout(() => conn.close(), 500);
+                    return;
+                }
+                dataConnection = conn;
+                setupDataConnectionEvents();
+            });
+
+            peer.on('disconnected', () => {
+                collaborationStatus.textContent = 'サーバーから切断されました。再接続試行中...';
+            });
+
+            peer.on('error', (err) => {
+                console.error('PeerJS Error:', err);
+                collaborationStatus.textContent = `エラー: ${err.type}`;
+                if (err.type === 'peer-unavailable' && !isHost) {
+                    alert(`ホストピア (${hostPeerIdToConnect || '不明'}) が見つかりません。`);
+                    cleanupCollaboration();
+                    showStartScreen();
+                } else if (isHost && (err.type === 'server-error' || err.type === 'network')) {
+                    cleanupCollaboration();
+                }
+            });
+        }
+
+        function startCollaborationSessionAsHost() {
+            if (!currentProject || !currentFile) {
+                alert("共同編集を開始するには、プロジェクトとファイルを開いてください。");
+                return;
+            }
+            isHost = true;
+            initializeNewPeer();
+        }
+
+        function initPeerJSAndConnectAsGuest(targetHostPeerId) {
+            isHost = false;
+            hostPeerIdToConnect = targetHostPeerId;
+            initializeNewPeer();
+        }
+
+        function connectToHost(targetHostPeerId) {
+            if (!peer || peer.disconnected) {
+                collaborationStatus.textContent = "PeerJS未接続"; return;
+            }
+            if (dataConnection) dataConnection.close();
+            dataConnection = peer.connect(targetHostPeerId, { reliable: true });
+            setupDataConnectionEvents();
+        }
+
+        function setupDataConnectionEvents() {
+            if (!dataConnection) return;
+
+            dataConnection.on('open', () => {
+                collaborationStatus.textContent = `共同編集中 (相手: ${dataConnection.peer.substring(0, 8)}...)`;
+                shareSessionBtn.textContent = "共同編集終了";
+                myPeerIdContainer.style.display = 'none';
+                shareUrlContainer.style.display = 'none';
+
+                if (isHost && currentFile && projects[currentProject]?.files?.[currentFile]) {
+                    sendEditorContentToPeer(projects[currentProject].files[currentFile].content);
+                }
+            });
+
+            dataConnection.on('data', (data) => {
+                if (data.type === 'editor_content') {
+                    const { content, language, fileName } = data;
+                    if (!isHost) {
+                        if (!projects[currentProject]) {
+                            currentProject = `collab_session_${dataConnection.peer}`;
+                            projects[currentProject] = { files: {} };
+                        }
+                        if (!projects[currentProject].files[fileName]) {
+                            projects[currentProject].files[fileName] = { content: "", language: language };
+                        }
+                        if (currentFile !== fileName) {
+                            currentFile = fileName;
+                            projects[currentProject].files[currentFile].language = language;
+                            renderFileTree();
+                        }
+                    }
+
+                    if (currentFile === fileName) {
+                        if (projects[currentProject]?.files?.[currentFile]) {
+                            projects[currentProject].files[currentFile].content = content;
+                        }
+                        updateEditorContent(content, language);
+                        updatePreview(); // Update preview when receiving data
+                    }
+                } else if (data.type === 'error') {
+                    alert(`相手からのエラー: ${data.message}`);
+                    cleanupCollaboration();
+                }
+            });
+
+            dataConnection.on('close', () => {
+                collaborationStatus.textContent = "相手との接続が切れました。";
+                cleanupCollaboration();
+                if (!isHost && currentProject && currentProject.startsWith("collab_session_")) {
+                    projects = {};
+                    loadProjects();
+                    showStartScreen();
+                }
+            });
+
+            dataConnection.on('error', (err) => {
+                console.error('DataConnection Error:', err);
+                collaborationStatus.textContent = `データ接続エラー: ${err.type}`;
+                cleanupCollaboration();
+            });
+        }
+
+        function sendEditorContentToPeer(content) {
+            if (dataConnection && dataConnection.open) {
+                const message = {
+                    type: 'editor_content',
+                    content: content,
+                    language: projects[currentProject].files[currentFile].language,
+                    fileName: currentFile
+                };
+                dataConnection.send(message);
+            }
+        }
+
+        function cleanupCollaboration() {
+            if (dataConnection) {
+                dataConnection.close();
+                dataConnection = null;
+            }
+            isHost = false;
+            hostPeerIdToConnect = null;
+            myPeerIdContainer.style.display = 'none';
+            shareUrlContainer.style.display = 'none';
+            collaborationStatus.textContent = "共同編集 終了";
+            shareSessionBtn.textContent = "共同編集開始";
+
+            if (window.history.replaceState) {
+                const cleanUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+                window.history.replaceState({ path: cleanUrl }, '', cleanUrl);
+            }
+        }
+
+        // --- イベントリスナー設定 ---
+        function setupEventListeners() {
+            createProjectBtn.addEventListener('click', createProject);
+            newFileBtn.addEventListener('click', createFile);
+            saveFileBtn.addEventListener('click', saveCurrentFile);
+            downloadFileBtn.addEventListener('click', downloadCurrentFile);
+
+            backToStartBtn.addEventListener('click', () => {
+                if (dataConnection || (isHost && currentPeerId)) {
+                    if (confirm("セッションを終了してホームに戻りますか？")) {
+                        cleanupCollaboration();
+                        projects = {};
+                        loadProjects();
+                        showStartScreen();
+                    }
+                } else {
+                    currentProject = null;
+                    currentFile = null;
+                    showStartScreen();
+                }
+            });
+
+            shareSessionBtn.addEventListener('click', () => {
+                if ((dataConnection && dataConnection.open) || (isHost && currentPeerId && !dataConnection)) {
+                    if (confirm("共同編集セッションを終了しますか？")) {
+                        cleanupCollaboration();
+                    }
+                } else {
+                    startCollaborationSessionAsHost();
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
